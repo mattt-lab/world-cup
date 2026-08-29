@@ -157,8 +157,8 @@ The `R32_BRACKET` and `R16_BRACKET` arrays contain hardcoded football-data.org m
 ### 4. Update player spotlights and city lookup
 
 `wc-dashboard.html` contains:
-- A hardcoded `PLAYER_SPOTLIGHTS` object (one entry per nation)
-- A hardcoded `CITY_MAP` / match ID → city lookup for all 104 matches
+- A hardcoded `SPOTLIGHT` object (one entry per nation)
+- A hardcoded `VENUE` / match ID → city lookup for all 104 matches
 
 Both need to be rebuilt for the 2030 tournament's participating nations and host cities.
 
