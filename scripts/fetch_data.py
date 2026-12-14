@@ -30,7 +30,7 @@ API_KEY = os.environ.get("FOOTBALL_DATA_API_KEY", "").strip()
 UA      = "WCDashboard/1.0 (+https://github.com/mattt-lab/world-cup)"
 
 ANTHROPIC_KEY  = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-CLAUDE_MODEL   = "claude-haiku-4-5-20251001"
+CLAUDE_MODEL   = "claude-haiku-5-5"
 
 ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard"
 ESPN_SUMMARY    = "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/summary"
@@ -218,7 +218,8 @@ def needs_recap(espn_map):
 def call_claude(prompt):
     payload = json.dumps({
         "model": CLAUDE_MODEL,
-        "max_tokens": 250,
+        "max_tokens": 1024,
+        "output_config": {"effort": "low"},
         "messages": [{"role": "user", "content": prompt}],
     }).encode()
     req = urllib.request.Request(
@@ -229,7 +230,16 @@ def call_claude(prompt):
     req.add_header("anthropic-version", "2023-06-01")
     req.add_header("content-type", "application/json")
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode())["content"][0]["text"].strip()
+        body = json.loads(r.read().decode())
+    stop_reason = body.get("stop_reason")
+    if stop_reason == "refusal":
+        raise RuntimeError(f"Claude refused ({body.get('stop_details', {}).get('category')})")
+    if stop_reason == "max_tokens":
+        raise RuntimeError("Claude hit max_tokens limit")
+    text_block = next((b for b in body.get("content", []) if b.get("type") == "text"), None)
+    if text_block is None:
+        raise RuntimeError("Claude returned no text block")
+    return text_block["text"].strip()
 
 
 def strip_html(html):
